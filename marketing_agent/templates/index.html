@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+{% block title %}발행 — Marketing Agent{% endblock %}
+{% block content %}
+<div class="container">
+  <div style="margin-bottom:1.5rem">
+    <h1 style="font-size:1.4rem;font-weight:700">소셜 미디어 발행</h1>
+    <p style="color:var(--muted);font-size:.9rem;margin-top:.3rem">Facebook · Instagram · X(Twitter) 에 동시 또는 개별 발행합니다.</p>
+  </div>
+
+  <div class="grid2">
+    <!-- ── 작성 폼 ── -->
+    <div>
+      <div class="card">
+        <div class="card-title">✏️ 게시물 작성</div>
+
+        <!-- 플랫폼 선택 -->
+        <div class="form-group">
+          <label>발행할 플랫폼 선택</label>
+          <div class="platform-row">
+            <label class="platform-chip">
+              <input type="checkbox" name="platform" value="facebook" id="chk-fb" />
+              <span class="chip chip-fb">f Facebook</span>
+            </label>
+            <label class="platform-chip">
+              <input type="checkbox" name="platform" value="instagram" id="chk-ig" />
+              <span class="chip chip-ig">📷 Instagram</span>
+            </label>
+            <label class="platform-chip">
+              <input type="checkbox" name="platform" value="twitter" id="chk-tw" />
+              <span class="chip chip-tw">𝕏 Twitter</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- 본문 -->
+        <div class="form-group">
+          <label for="msg">본문</label>
+          <textarea id="msg" placeholder="내용을 입력하세요..." oninput="syncPreview()"></textarea>
+          <div class="char-count"><span id="cc">0</span> / 280 (Twitter 기준)</div>
+        </div>
+
+        <!-- 이미지 URL -->
+        <div class="form-group">
+          <label for="img-url">이미지 URL <span style="color:var(--ig);font-size:.75rem">(Instagram 필수)</span></label>
+          <input type="url" id="img-url" placeholder="https://example.com/image.jpg" oninput="syncPreview()" />
+        </div>
+
+        <!-- 링크 (Facebook only) -->
+        <div class="form-group">
+          <label for="link-url">링크 URL <span style="color:var(--muted);font-size:.75rem">(Facebook 선택)</span></label>
+          <input type="url" id="link-url" placeholder="https://example.com" />
+        </div>
+
+        <button class="btn btn-primary btn-full" id="publish-btn" onclick="publishAll()">
+          <span id="btn-icon">🚀</span> <span id="btn-text">발행하기</span>
+        </button>
+      </div>
+
+      <!-- 개별 발행 카드 -->
+      <div class="card" style="margin-top:1.5rem">
+        <div class="card-title">⚡ 플랫폼 개별 발행</div>
+        <div style="display:flex;flex-direction:column;gap:.6rem">
+          <button class="btn btn-full" style="background:#1877f215;color:var(--fb);border:1px solid #1877f230" onclick="publishSingle('facebook')">f Facebook 만 발행</button>
+          <button class="btn btn-full" style="background:#e1306c15;color:var(--ig);border:1px solid #e1306c30" onclick="publishSingle('instagram')">📷 Instagram 만 발행</button>
+          <button class="btn btn-full" style="background:#1d9bf015;color:var(--tw);border:1px solid #1d9bf030" onclick="publishSingle('twitter')">𝕏 Twitter 만 발행</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── 미리보기 + 결과 ── -->
+    <div>
+      <div class="card">
+        <div class="card-title">👁️ 미리보기</div>
+        <div style="margin-bottom:.5rem;font-size:.75rem;color:var(--muted)">게시물 내용 미리보기</div>
+        <div class="preview-box" id="preview-text">내용을 입력하면 여기에 표시됩니다.</div>
+        <img id="preview-img" class="preview-img" alt="preview" />
+      </div>
+
+      <div class="card results" id="results-card" style="margin-top:1.5rem;display:none">
+        <div class="card-title">📊 발행 결과</div>
+        <table>
+          <thead>
+            <tr>
+              <th>플랫폼</th><th>상태</th><th>링크</th>
+            </tr>
+          </thead>
+          <tbody id="results-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function syncPreview() {
+  const msg = document.getElementById('msg').value;
+  const img = document.getElementById('img-url').value;
+  const cc  = document.getElementById('cc');
+  cc.textContent = msg.length;
+  cc.style.color = msg.length > 280 ? 'var(--red)' : 'var(--muted)';
+  document.getElementById('preview-text').textContent = msg || '내용을 입력하면 여기에 표시됩니다.';
+  const imgEl = document.getElementById('preview-img');
+  if (img) { imgEl.src = img; imgEl.style.display = 'block'; }
+  else { imgEl.style.display = 'none'; }
+}
+
+function getFormData() {
+  return {
+    message: document.getElementById('msg').value.trim(),
+    image_url: document.getElementById('img-url').value.trim(),
+    link: document.getElementById('link-url').value.trim(),
+  };
+}
+
+async function publishAll() {
+  const platforms = [...document.querySelectorAll('input[name=platform]:checked')].map(e => e.value);
+  if (!platforms.length) { showToast('플랫폼을 하나 이상 선택하세요.', false); return; }
+  const fd = getFormData();
+  if (!fd.message) { showToast('본문을 입력하세요.', false); return; }
+
+  const body = new FormData();
+  body.append('message', fd.message);
+  if (fd.image_url) body.append('image_url', fd.image_url);
+  if (fd.link)      body.append('link', fd.link);
+  platforms.forEach(p => body.append(p, 'true'));
+
+  setLoading(true);
+  try {
+    const r = await fetch('/api/publish/all', { method: 'POST', body });
+    const data = await r.json();
+    if (r.ok) renderResults(data.results);
+    else showToast('오류: ' + (data.detail || '알 수 없는 오류'), false);
+  } catch(e) { showToast('네트워크 오류: ' + e.message, false); }
+  finally { setLoading(false); }
+}
+
+async function publishSingle(platform) {
+  const fd = getFormData();
+  if (!fd.message) { showToast('본문을 입력하세요.', false); return; }
+
+  const body = new FormData();
+  const fieldMap = { facebook: 'message', instagram: 'caption', twitter: 'text' };
+  body.append(fieldMap[platform], fd.message);
+  if (fd.image_url) body.append('image_url', fd.image_url);
+  if (platform === 'facebook' && fd.link) body.append('link', fd.link);
+
+  setLoading(true);
+  try {
+    const r = await fetch('/api/publish/' + platform, { method: 'POST', body });
+    const data = await r.json();
+    if (r.ok) {
+      renderResults([{ platform, success: true, post_id: data.post_id, url: data.url, error: '' }]);
+      showToast(platform + ' 발행 완료!', true);
+    } else {
+      renderResults([{ platform, success: false, post_id: '', url: '', error: data.detail || '오류' }]);
+      showToast('오류: ' + (data.detail || '알 수 없는 오류'), false);
+    }
+  } catch(e) { showToast('네트워크 오류: ' + e.message, false); }
+  finally { setLoading(false); }
+}
+
+function renderResults(results) {
+  const card = document.getElementById('results-card');
+  const tbody = document.getElementById('results-body');
+  const icons = { facebook: 'f', instagram: '📷', twitter: '𝕏' };
+  tbody.innerHTML = results.map(r => `
+    <tr>
+      <td>${icons[r.platform] || r.platform} ${r.platform}</td>
+      <td class="${r.success ? 'status-ok' : 'status-err'}">${r.success ? '✓ 성공' : '✗ 실패'}</td>
+      <td>${r.url ? `<a href="${r.url}" target="_blank" style="font-size:.8rem">보기 →</a>` : (r.error || '-')}</td>
+    </tr>`).join('');
+  card.style.display = 'block';
+}
+
+function setLoading(on) {
+  const btn = document.getElementById('publish-btn');
+  const icon = document.getElementById('btn-icon');
+  const text = document.getElementById('btn-text');
+  btn.disabled = on;
+  icon.textContent = on ? '⏳' : '🚀';
+  text.textContent = on ? '발행 중...' : '발행하기';
+}
+</script>
+{% endblock %}

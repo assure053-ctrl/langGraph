@@ -1,0 +1,7 @@
+﻿anthropic>=0.40.0
+langgraph>=0.2.0
+pyautogui>=0.9.54
+Pillow>=10.0.0
+python-dotenv>=1.0.0
+screeninfo>=0.8.1
+pyperclip>=1.8.2

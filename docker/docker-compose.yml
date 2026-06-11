@@ -1,0 +1,132 @@
+# vllm-gpu — GB10(120GB unified memory, vLLM은 ~88GiB로 인식)
+# 3개 vLLM이 동시에 시작하면 메모리 경쟁으로 실패하므로 healthcheck로 순차 기동.
+#
+# fast (Qwen3-8B AWQ)   → 먼저 기동
+#   ↓ healthy
+# agent (Qwen3-32B AWQ)  → 다음
+#   ↓ healthy
+# vision (Qwen2.5-VL-32B AWQ) → 다음
+#   ↓ healthy
+# litellm-proxy
+#
+# 사용법:
+#   docker compose up -d
+#   docker compose logs -f vllm-agent
+
+x-vllm-common: &vllm-common
+  image: vllm/vllm-openai:latest
+  ipc: host
+  restart: unless-stopped
+  deploy:
+    resources:
+      reservations:
+        devices:
+          - driver: nvidia
+            count: all
+            capabilities: [gpu]
+  volumes:
+    - ${HOME}/models:/models:ro
+    - ${HOME}/.cache/huggingface:/root/.cache/huggingface
+  environment:
+    - HF_HOME=/root/.cache/huggingface
+    - VLLM_LOGGING_LEVEL=INFO
+
+services:
+  # ───────────────────── fast (Qwen3-8B AWQ) ─────────────────────
+  vllm-fast:
+    <<: *vllm-common
+    container_name: vllm-fast
+    ports:
+      - "8001:8000"
+    command: >
+      --model /models/qwen3-8b-awq
+      --served-model-name fast
+      --quantization awq_marlin
+      --dtype float16
+      --max-model-len 16384
+      --gpu-memory-utilization 0.15
+      --enable-auto-tool-choice
+      --tool-call-parser hermes
+      --port 8000
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8000/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 40
+      start_period: 120s
+
+  # ───────────────────── agent (Qwen3-32B AWQ) ─────────────────────
+  vllm-agent:
+    <<: *vllm-common
+    container_name: vllm-agent
+    depends_on:
+      vllm-fast:
+        condition: service_healthy
+    ports:
+      - "8002:8000"
+    command: >
+      --model /models/qwen3-32b-awq
+      --served-model-name agent
+      --quantization awq_marlin
+      --dtype float16
+      --max-model-len 24576
+      --gpu-memory-utilization 0.45
+      --enable-auto-tool-choice
+      --tool-call-parser hermes
+      --port 8000
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8000/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 40
+      start_period: 240s
+
+  # ───────────────────── vision (Qwen2.5-VL-32B AWQ) ─────────────────────
+  vllm-vision:
+    <<: *vllm-common
+    container_name: vllm-vision
+    depends_on:
+      vllm-agent:
+        condition: service_healthy
+    ports:
+      - "8003:8000"
+    command: >
+      --model /models/qwen2.5-vl-32b-awq
+      --served-model-name vision
+      --quantization awq_marlin
+      --dtype float16
+      --max-model-len 12288
+      --gpu-memory-utilization 0.25
+      --port 8000
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8000/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 40
+      start_period: 240s
+
+  # ───────────────────── LiteLLM Proxy ─────────────────────
+  litellm-proxy:
+    image: ghcr.io/berriai/litellm:main-stable
+    container_name: litellm-proxy
+    restart: unless-stopped
+    depends_on:
+      vllm-fast:
+        condition: service_healthy
+      vllm-agent:
+        condition: service_healthy
+      vllm-vision:
+        condition: service_healthy
+    ports:
+      - "4000:4000"
+    volumes:
+      - ./litellm_config.yaml:/app/config.yaml:ro
+    command: >
+      --config /app/config.yaml
+      --port 4000
+      --host 0.0.0.0
+
+networks:
+  default:
+    name: vllm-net
+    driver: bridge

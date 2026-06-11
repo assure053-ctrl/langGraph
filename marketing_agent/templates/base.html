@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Marketing Agent{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #22263a;
+      --border: #2e3250;
+      --accent: #6366f1;
+      --accent-h: #818cf8;
+      --fb: #1877f2;
+      --ig: #e1306c;
+      --tw: #1d9bf0;
+      --green: #22c55e;
+      --red: #ef4444;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --radius: 12px;
+    }
+    body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { color: var(--accent-h); }
+
+    /* NAV */
+    nav { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 2rem; display: flex; align-items: center; gap: 2rem; height: 56px; }
+    nav .logo { font-weight: 700; font-size: 1.1rem; color: var(--text); display: flex; align-items: center; gap: .5rem; }
+    nav .logo span { background: var(--accent); border-radius: 6px; padding: 2px 7px; font-size: .8rem; color: #fff; }
+    nav .links { display: flex; gap: 1.5rem; margin-left: auto; }
+    nav .links a { color: var(--muted); font-size: .9rem; transition: color .2s; }
+    nav .links a:hover, nav .links a.active { color: var(--text); }
+
+    /* LAYOUT */
+    .container { max-width: 900px; margin: 2.5rem auto; padding: 0 1.5rem; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+    @media (max-width: 640px) { .grid2 { grid-template-columns: 1fr; } }
+
+    /* CARD */
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.5rem; }
+    .card-title { font-weight: 600; font-size: 1rem; margin-bottom: 1.2rem; display: flex; align-items: center; gap: .5rem; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: .72rem; font-weight: 600; }
+    .badge-fb { background: #1877f220; color: var(--fb); }
+    .badge-ig { background: #e1306c20; color: var(--ig); }
+    .badge-tw { background: #1d9bf020; color: var(--tw); }
+
+    /* FORM */
+    label { display: block; font-size: .82rem; color: var(--muted); margin-bottom: .35rem; font-weight: 500; }
+    input[type=text], input[type=url], textarea, select {
+      width: 100%; background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 8px; padding: .6rem .85rem; color: var(--text); font-family: inherit; font-size: .9rem;
+      outline: none; transition: border-color .2s;
+    }
+    input:focus, textarea:focus { border-color: var(--accent); }
+    textarea { resize: vertical; min-height: 90px; }
+    .form-group { margin-bottom: 1rem; }
+    .char-count { font-size: .75rem; color: var(--muted); text-align: right; margin-top: .2rem; }
+
+    /* PLATFORM CHECKBOXES */
+    .platform-row { display: flex; gap: .75rem; flex-wrap: wrap; margin-bottom: 1.2rem; }
+    .platform-chip { display: flex; align-items: center; gap: .4rem; cursor: pointer; }
+    .platform-chip input { display: none; }
+    .platform-chip .chip {
+      padding: .4rem 1rem; border-radius: 99px; font-size: .82rem; font-weight: 600;
+      border: 2px solid transparent; transition: all .2s; user-select: none;
+    }
+    .platform-chip input:checked + .chip { border-color: currentColor; }
+    .chip-fb { color: var(--fb); background: #1877f215; }
+    .chip-ig { color: var(--ig); background: #e1306c15; }
+    .chip-tw { color: var(--tw); background: #1d9bf015; }
+
+    /* BUTTON */
+    .btn { display: inline-flex; align-items: center; gap: .5rem; padding: .6rem 1.4rem; border-radius: 8px; border: none; font-family: inherit; font-size: .9rem; font-weight: 600; cursor: pointer; transition: all .2s; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-h); }
+    .btn-primary:disabled { opacity: .5; cursor: not-allowed; }
+    .btn-full { width: 100%; justify-content: center; }
+
+    /* TOAST / RESULT */
+    #toast { position: fixed; top: 1.5rem; right: 1.5rem; z-index: 1000; display: flex; flex-direction: column; gap: .5rem; }
+    .toast-item { padding: .75rem 1.2rem; border-radius: 10px; font-size: .88rem; font-weight: 500; max-width: 340px; animation: slideIn .25s ease; }
+    .toast-ok  { background: #22c55e20; border: 1px solid #22c55e50; color: var(--green); }
+    .toast-err { background: #ef444420; border: 1px solid #ef444450; color: var(--red); }
+    @keyframes slideIn { from { transform: translateX(100px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+    /* RESULTS TABLE */
+    .results { margin-top: 1.5rem; }
+    .results table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+    .results th { text-align: left; color: var(--muted); font-weight: 500; padding: .5rem .75rem; border-bottom: 1px solid var(--border); }
+    .results td { padding: .6rem .75rem; border-bottom: 1px solid var(--border)20; }
+    .status-ok  { color: var(--green); font-weight: 600; }
+    .status-err { color: var(--red); font-weight: 600; }
+
+    /* PREVIEW */
+    .preview-box { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 1rem; font-size: .88rem; color: var(--muted); min-height: 80px; white-space: pre-wrap; word-break: break-word; }
+    .preview-img { max-width: 100%; border-radius: 8px; margin-top: .5rem; display: none; }
+  </style>
+</head>
+<body>
+  <nav>
+    <div class="logo">📣 <span>Marketing</span> Agent</div>
+    <div class="links">
+      <a href="/" id="nav-home">발행</a>
+      <a href="/settings" id="nav-settings">설정</a>
+    </div>
+  </nav>
+  <div id="toast"></div>
+  {% block content %}{% endblock %}
+  <script>
+    // highlight active nav
+    const path = location.pathname;
+    if (path === '/') document.getElementById('nav-home').classList.add('active');
+    else if (path.startsWith('/settings')) document.getElementById('nav-settings').classList.add('active');
+
+    function showToast(msg, ok) {
+      const t = document.getElementById('toast');
+      const el = document.createElement('div');
+      el.className = 'toast-item ' + (ok ? 'toast-ok' : 'toast-err');
+      el.textContent = msg;
+      t.appendChild(el);
+      setTimeout(() => el.remove(), 4000);
+    }
+  </script>
+</body>
+</html>

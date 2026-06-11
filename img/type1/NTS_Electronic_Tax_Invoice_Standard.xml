@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TaxInvoiceDocument xmlns="urn:kr:or:nts:tax:schema:v1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+    <ExchangedDocumentHeader>
+        <ID>202505144100001234567890</ID>
+        <IssueDateTime>20250514143005</IssueDateTime>
+        <ReferencedDocumentIdentifier>
+            <ID>NTS-ST-99234812</ID>
+        </ReferencedDocumentIdentifier>
+    </ExchangedDocumentHeader>
+    <TaxInvoiceDocumentTypeCode>0101</TaxInvoiceDocumentTypeCode>
+    <PurposeCode>01</PurposeCode>
+    <AmendmentCode></AmendmentCode>
+    <ImportDocumentIdentifier></ImportDocumentIdentifier>
+    <SellerParty>
+        <ID>1234567890</ID>
+        <NameText>(주)글로벌테크솔루션</NameText>
+        <SpecifiedOrganization>
+            <TaxRegistration>
+                <ID>123-45-67890</ID>
+            </TaxRegistration>
+        </SpecifiedOrganization>
+        <SpecifiedContact>
+            <NameText>이혁진</NameText>
+            <Address>서울특별시 강남구 테헤란로 427, 15층 (삼성동)</Address>
+        </SpecifiedContact>
+        <BusinessTypeCode>정보통신업</BusinessTypeCode>
+        <ClassificationName>소프트웨어 개발 및 유지보수</ClassificationName>
+    </SellerParty>
+    <BuyerParty>
+        <ID>9876543210</ID>
+        <NameText>(주)에이치알매니지먼트</NameText>
+        <SpecifiedOrganization>
+            <TaxRegistration>
+                <ID>987-65-43210</ID>
+            </TaxRegistration>
+        </SpecifiedOrganization>
+        <SpecifiedContact>
+            <NameText>박미선</NameText>
+            <Address>경기도 성남시 분당구 판교역로 190</Address>
+        </SpecifiedContact>
+        <BusinessTypeCode>서비스업</BusinessTypeCode>
+        <ClassificationName>인력공급 및 고용알선</ClassificationName>
+    </BuyerParty>
+    <TaxInvoiceLineItem>
+        <SequenceNumeric>1</SequenceNumeric>
+        <PurchaseExpiryDateTime>20250514</PurchaseExpiryDateTime>
+        <ItemNameText>클라우드 서버 인프라 구축 및 최적화 컨설팅</ItemNameText>
+        <InformationText>Q2 정기계약분</InformationText>
+        <ChargeQuantity>1.0</ChargeQuantity>
+        <UnitPriceBasisAmount>12500000</UnitPriceBasisAmount>
+        <ChargeAmount>12500000</ChargeAmount>
+        <TaxAmount>1250000</TaxAmount>
+    </TaxInvoiceLineItem>
+    <TaxInvoiceLineItem>
+        <SequenceNumeric>2</SequenceNumeric>
+        <PurchaseExpiryDateTime>20250514</PurchaseExpiryDateTime>
+        <ItemNameText>보안 솔루션 라이선스 (Enterprise v4.0)</ItemNameText>
+        <InformationText>50 User Pack</InformationText>
+        <ChargeQuantity>2.0</ChargeQuantity>
+        <UnitPriceBasisAmount>4750500</UnitPriceBasisAmount>
+        <ChargeAmount>9501000</ChargeAmount>
+        <TaxAmount>950100</TaxAmount>
+    </TaxInvoiceLineItem>
+    <SettlementMonetarySummation>
+        <ChargeTotalAmount>22001000</ChargeTotalAmount>
+        <TaxTotalAmount>2200100</TaxTotalAmount>
+        <GrandTotalAmount>24201100</GrandTotalAmount>
+    </SettlementMonetarySummation>
+    <PaymentMeans>
+        <PaymentMeansCode>10</PaymentMeansCode>
+        <PaidAmount>10000000</PaidAmount>
+    </PaymentMeans>
+    <PaymentMeans>
+        <PaymentMeansCode>20</PaymentMeansCode>
+        <PaidAmount>14201100</PaidAmount>
+    </PaymentMeans>
+</TaxInvoiceDocument>

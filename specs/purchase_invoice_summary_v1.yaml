@@ -1,0 +1,78 @@
+# 매입처별 세금계산서 합계표 SAM 레이아웃 (1차 추정 v1)
+# ⚠️ 국세청 공식 레이아웃이 확보되면 자리수/필드를 이 파일에서 보정.
+# - 인코딩: EUC-KR
+# - 라인 종결: CRLF
+# - 한글 1자 = 2바이트, 영문/숫자 1자 = 1바이트
+# - 숫자: 우측 정렬, '0' 패딩
+# - 문자: 좌측 정렬, ' ' 패딩
+
+name: 매입처별 세금계산서 합계표
+form_code: purchase_invoice_summary
+version: 1
+encoding: euc-kr
+line_terminator: "\r\n"
+
+# 더존 엑셀 컬럼명 → 표준 키 매핑
+# 동일 표준 키에 여러 별칭을 묶어 두면 양식 차이를 흡수
+column_mapping:
+  사업자등록번호: supplier_brn
+  사업자번호: supplier_brn
+  거래처사업자번호: supplier_brn
+  "상호(법인명)": supplier_name
+  "상호(상호)": supplier_name
+  상호: supplier_name
+  대표자: supplier_ceo
+  업태: supplier_business_type
+  종목: supplier_business_item
+  매수: invoice_count
+  공급가액: supply_amount
+  부가가치세: tax_amount
+  부가세: tax_amount
+  세액: tax_amount
+  전자여부: e_tax_invoice
+  관리번호: ref_no
+
+# 변환 규칙
+transforms:
+  brn_strip_dash: true   # '123-45-67890' → '1234567890'
+  e_tax_invoice_map:     # 텍스트 → Y/N
+    전자: Y
+    종이: N
+    Y: Y
+    N: N
+
+# 레코드 정의
+# bytes = EUC-KR 인코딩 후 바이트 길이 기준
+records:
+  H:
+    label: 헤더 (신고자 정보 + 합계 사전 기록)
+    fields:
+      - {name: record_type,         bytes: 1,  type: text,    justify: left,  pad: " ", value: "H"}
+      - {name: filer_brn,           bytes: 10, type: numeric, justify: right, pad: "0"}
+      - {name: filer_name,          bytes: 40, type: text,    justify: left,  pad: " "}
+      - {name: period,              bytes: 6,  type: numeric, justify: right, pad: "0"}   # YYYYMM
+      - {name: supplier_count,      bytes: 6,  type: numeric, justify: right, pad: "0"}
+      - {name: total_invoice_count, bytes: 8,  type: numeric, justify: right, pad: "0"}
+      - {name: total_supply,        bytes: 15, type: numeric, justify: right, pad: "0"}
+      - {name: total_tax,           bytes: 15, type: numeric, justify: right, pad: "0"}
+
+  D:
+    label: 명세 (거래처별 1행)
+    fields:
+      - {name: record_type,    bytes: 1,  type: text,    justify: left,  pad: " ", value: "D"}
+      - {name: seq,            bytes: 6,  type: numeric, justify: right, pad: "0"}
+      - {name: supplier_brn,   bytes: 10, type: numeric, justify: right, pad: "0"}
+      - {name: supplier_name,  bytes: 40, type: text,    justify: left,  pad: " "}
+      - {name: invoice_count,  bytes: 8,  type: numeric, justify: right, pad: "0"}
+      - {name: supply_amount,  bytes: 15, type: numeric, justify: right, pad: "0"}
+      - {name: tax_amount,     bytes: 15, type: numeric, justify: right, pad: "0"}
+      - {name: e_tax_invoice,  bytes: 1,  type: text,    justify: left,  pad: " "}
+
+  T:
+    label: 트레일러 (합계 검증)
+    fields:
+      - {name: record_type,         bytes: 1,  type: text,    justify: left,  pad: " ", value: "T"}
+      - {name: supplier_count,      bytes: 6,  type: numeric, justify: right, pad: "0"}
+      - {name: total_invoice_count, bytes: 8,  type: numeric, justify: right, pad: "0"}
+      - {name: total_supply,        bytes: 15, type: numeric, justify: right, pad: "0"}
+      - {name: total_tax,           bytes: 15, type: numeric, justify: right, pad: "0"}

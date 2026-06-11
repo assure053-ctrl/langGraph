@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}설정 — Marketing Agent{% endblock %}
+{% block content %}
+<div class="container">
+  <div style="margin-bottom:1.5rem">
+    <h1 style="font-size:1.4rem;font-weight:700">API 설정</h1>
+    <p style="color:var(--muted);font-size:.9rem;margin-top:.3rem">.env 파일에 저장된 API 키 현황을 확인합니다. 키 변경은 .env 파일을 직접 수정하세요.</p>
+  </div>
+
+  <div class="grid2">
+    <!-- Meta -->
+    <div class="card">
+      <div class="card-title">
+        <span class="badge badge-fb">Facebook</span>
+        <span class="badge badge-ig">Instagram</span>
+        Meta Graph API
+      </div>
+      <table style="width:100%;font-size:.85rem;border-collapse:collapse">
+        {% set meta_fields = [
+          ('META_APP_ID',        'App ID'),
+          ('META_PAGE_ID',       'Page ID'),
+          ('META_IG_ACCOUNT_ID', 'Instagram Account ID'),
+          ('META_ACCESS_TOKEN',  'Page Access Token'),
+        ] %}
+        {% for key, label in meta_fields %}
+        <tr>
+          <td style="color:var(--muted);padding:.5rem 0;width:55%">{{ label }}</td>
+          <td style="padding:.5rem 0">
+            {% if settings[key] %}
+              <span style="color:var(--green)">✓ 설정됨</span>
+              {% if settings[key] != '***' %}
+                <code style="color:var(--muted);font-size:.78rem;margin-left:.5rem">{{ settings[key] }}</code>
+              {% endif %}
+            {% else %}
+              <span style="color:var(--red)">✗ 미설정</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </table>
+
+      <div style="margin-top:1.2rem;padding-top:1rem;border-top:1px solid var(--border)">
+        <div style="font-size:.82rem;color:var(--muted);margin-bottom:.6rem">연결 테스트</div>
+        <button class="btn" style="background:var(--fb)20;color:var(--fb);border:1px solid var(--fb)40;font-size:.83rem" onclick="testFacebook()">
+          Facebook 페이지 정보 조회
+        </button>
+        <div id="fb-test-result" style="margin-top:.75rem;font-size:.82rem;display:none"></div>
+      </div>
+    </div>
+
+    <!-- X -->
+    <div class="card">
+      <div class="card-title">
+        <span class="badge badge-tw">Twitter / X</span>
+        X API v2
+      </div>
+      <table style="width:100%;font-size:.85rem;border-collapse:collapse">
+        {% set x_fields = [
+          ('X_API_KEY',            'API Key'),
+          ('X_ACCESS_TOKEN',       'Access Token'),
+          ('X_BEARER_TOKEN',       'Bearer Token'),
+        ] %}
+        {% for key, label in x_fields %}
+        <tr>
+          <td style="color:var(--muted);padding:.5rem 0;width:55%">{{ label }}</td>
+          <td style="padding:.5rem 0">
+            {% if settings[key] %}
+              <span style="color:var(--green)">✓ 설정됨</span>
+            {% else %}
+              <span style="color:var(--red)">✗ 미설정</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </table>
+
+      <div style="margin-top:1.2rem;padding-top:1rem;border-top:1px solid var(--border);font-size:.82rem;color:var(--muted)">
+        X API는 별도 연결 테스트 엔드포인트가 없습니다. 트윗 발행으로 확인하세요.
+      </div>
+    </div>
+  </div>
+
+  <!-- .env 가이드 -->
+  <div class="card" style="margin-top:1.5rem">
+    <div class="card-title">📋 .env 설정 가이드</div>
+    <pre style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:1rem;font-size:.8rem;color:var(--muted);overflow-x:auto;line-height:1.6"># ── Meta (Facebook / Instagram) ──────────────────────────────────
+META_APP_ID=your_app_id
+META_APP_SECRET=your_app_secret
+META_ACCESS_TOKEN=your_page_access_token   # Page Access Token (장기 토큰 권장)
+META_PAGE_ID=your_facebook_page_id
+META_IG_ACCOUNT_ID=your_ig_business_account_id
+
+# ── X (Twitter) API v2 ────────────────────────────────────────────
+X_API_KEY=your_api_key
+X_API_SECRET=your_api_key_secret
+X_ACCESS_TOKEN=your_access_token
+X_ACCESS_TOKEN_SECRET=your_access_token_secret
+X_BEARER_TOKEN=your_bearer_token</pre>
+
+    <div style="margin-top:1rem;display:flex;gap:1rem;flex-wrap:wrap;font-size:.82rem">
+      <a href="https://developers.facebook.com/apps/" target="_blank" style="color:var(--fb)">→ Meta Developer Console</a>
+      <a href="https://developer.twitter.com/en/portal/dashboard" target="_blank" style="color:var(--tw)">→ X Developer Portal</a>
+    </div>
+  </div>
+</div>
+
+<script>
+async function testFacebook() {
+  const el = document.getElementById('fb-test-result');
+  el.style.display = 'block';
+  el.textContent = '조회 중...';
+  el.style.color = 'var(--muted)';
+  try {
+    const r = await fetch('/api/facebook/info');
+    const d = await r.json();
+    if (d.error) {
+      el.innerHTML = `<span style="color:var(--red)">✗ ${d.error.message || d.error}</span>`;
+    } else {
+      el.innerHTML = `<span style="color:var(--green)">✓ ${d.name}</span> <span style="color:var(--muted)">· 팔로워 ${(d.fan_count||0).toLocaleString()}명</span>`;
+    }
+  } catch(e) {
+    el.innerHTML = `<span style="color:var(--red)">✗ 네트워크 오류</span>`;
+  }
+}
+</script>
+{% endblock %}

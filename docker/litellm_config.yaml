@@ -1,0 +1,44 @@
+# LiteLLM Proxy 설정
+# - 모델 이름(model)으로 들어온 요청을 각 vLLM 컨테이너로 라우팅
+# - 컨테이너 간 통신은 docker-compose 서비스 이름 사용 (vllm-fast, vllm-agent, vllm-vision)
+# - 같은 docker network 안에서는 컨테이너 이름이 DNS로 해석됨
+
+model_list:
+  - model_name: fast
+    litellm_params:
+      model: openai/fast
+      api_base: http://vllm-fast:8000/v1
+      api_key: "sk-noop"
+      # Qwen3 thinking 모드 기본 OFF — 매 호출에 1000+ thinking 토큰 폭증 방지
+      extra_body:
+        chat_template_kwargs:
+          enable_thinking: false
+
+  - model_name: agent
+    litellm_params:
+      model: openai/agent
+      api_base: http://vllm-agent:8000/v1
+      api_key: "sk-noop"
+      extra_body:
+        chat_template_kwargs:
+          enable_thinking: false
+
+  - model_name: vision
+    litellm_params:
+      model: openai/vision
+      api_base: http://vllm-vision:8000/v1
+      api_key: "sk-noop"
+
+router_settings:
+  # agent 가 다운/타임아웃 시 fast 로 자동 폴백
+  fallbacks:
+    - agent: ["fast"]
+  # vision 은 폴백 없음 (이미지 모델은 대체 불가)
+
+litellm_settings:
+  drop_params: false           # extra_body의 chat_template_kwargs를 보존하기 위해 false
+  request_timeout: 300
+  num_retries: 1
+
+# general_settings: master_key 없음 → LAN 내부는 인증 없이 사용
+# 외부 노출 시에는 master_key 활성화하고 클라이언트가 Authorization 헤더로 전달해야 함
